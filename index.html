@@ -2100,12 +2100,12 @@ addEventListener('hashchange',route);route();
 </script>
 
 <script>/* Google sign-in for the GitHub Pages version. Paste your Firebase web config here, e.g. {apiKey:"…",authDomain:"…",projectId:"…",appId:"…"}. Leave null to turn sign-in off. */
-window.MG_FIREBASE=null;</script>
+window.MG_FIREBASE={apiKey:"AIzaSyC0-66n2ezwXLLDCJFlYcvCl7tKOoFsIhU",authDomain:"project-games-69601.firebaseapp.com",projectId:"project-games-69601",storageBucket:"project-games-69601.firebasestorage.app",messagingSenderId:"800989798152",appId:"1:800989798152:web:705f25bd6d5574583d96bd"};</script>
 <script type="module">
 const cfg=window.MG_FIREBASE;
 if(!window.claude&&(cfg||window.MG_FIREBASE_SDK))boot().catch(e=>console.warn('Google sign-in unavailable:',e));
 async function boot(){
- const B='https://www.gstatic.com/firebasejs/10.12.2/';
+ const B='https://www.gstatic.com/firebasejs/13.5.0/';
  const sdk=window.MG_FIREBASE_SDK||await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]).then(m=>Object.assign({},...m));
  const app=sdk.initializeApp(cfg||{}),auth=sdk.getAuth(app),fs=sdk.initializeFirestore(app,{ignoreUndefinedProperties:true});
  const $=id=>document.getElementById(id),btn=$('acct'),menu=$('acctm');btn.hidden=false;
