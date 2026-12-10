@@ -2100,6 +2100,8 @@ addEventListener('hashchange',route);route();
 </script>
 
 <script>/* Google sign-in for the GitHub Pages version. Paste your Firebase web config here, e.g. {apiKey:"…",authDomain:"…",projectId:"…",appId:"…"}. Leave null to turn sign-in off. */
+/* Google OAuth web client ID (Firebase → Authentication → Sign-in method → Google → Web SDK configuration). Lets Safari sign in without third-party storage. */
+window.MG_GOOGLE_CLIENT_ID=null;
 window.MG_FIREBASE={apiKey:"AIzaSyC0-66n2ezwXLLDCJFlYcvCl7tKOoFsIhU",authDomain:"project-games-69601.firebaseapp.com",projectId:"project-games-69601",storageBucket:"project-games-69601.firebasestorage.app",messagingSenderId:"800989798152",appId:"1:800989798152:web:705f25bd6d5574583d96bd"};</script>
 <script type="module">
 const cfg=window.MG_FIREBASE;
@@ -2111,6 +2113,11 @@ async function boot(){
  const $=id=>document.getElementById(id),btn=$('acct'),menu=$('acctm');btn.hidden=false;
  const ref=p=>({async get(){const s=await sdk.getDoc(sdk.doc(fs,p));return{exists:s.exists(),data:()=>s.data()}},set:v=>sdk.setDoc(sdk.doc(fs,p),v),delete:()=>sdk.deleteDoc(sdk.doc(fs,p))});
  const DBa={doc:ref,collection:p=>({doc:id=>ref(p+'/'+id),async get(){const q=await sdk.getDocs(sdk.collection(fs,p));return{docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}}})};
+ const CID=window.MG_GOOGLE_CLIENT_ID;let gis=null;
+ const loadGIS=()=>gis||(gis=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}));
+ if(CID)loadGIS().catch(()=>{});
+ async function googleSignIn(){if(!CID)return sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider());await loadGIS();
+  return new Promise((ok,no)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:'openid email profile',callback:async r=>{if(r.error)return no({code:'auth/popup-closed-by-user'});try{ok(await sdk.signInWithCredential(auth,sdk.GoogleAuthProvider.credential(null,r.access_token)))}catch(e){no(e)}},error_callback:e=>no({code:e&&e.type==='popup_closed'?'auth/popup-closed-by-user':'auth/gis-'+(e&&e.type)})});tc.requestAccessToken({prompt:''})})}
  let user=null;
  const USRa={id:async()=>user&&user.uid,async profiles(ids){const q=await sdk.getDocs(sdk.collection(fs,'scores')),o={};q.docs.forEach(d=>{const x=d.data();if(ids.includes(d.id)&&x.n)o[d.id]={name:x.n}});return o}};
  const G=btn.querySelector('svg').outerHTML;
@@ -2119,7 +2126,7 @@ async function boot(){
   else{btn.classList.remove('signed');btn.setAttribute('aria-label','Sign in with Google');btn.innerHTML=G+'<span>Sign in</span>';menu.hidden=true}}
  sdk.onAuthStateChanged(auth,u=>{const was=user;user=u;paint();if(u)window.MG_account.attach(DBa,USRa,u.uid,u.displayName||'Player').then(()=>{if(!was)window.MG_toast('Signed in. Your scores now sync to your Google account.')});else window.MG_account.detach()});
  btn.onclick=async e=>{e.stopPropagation();if(user){menu.hidden=!menu.hidden;return}
-  try{await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())}catch(err){const c=err&&err.code||'';if(!/popup-closed|cancelled-popup/.test(c))window.MG_toast(c==='auth/unauthorized-domain'?'Sign-in isn’t set up for this address yet.':'Sign-in didn’t work. Please try again.')}};
+  try{await googleSignIn()}catch(err){const c=err&&err.code||'';if(!/popup-closed|cancelled-popup/.test(c))window.MG_toast(c==='auth/unauthorized-domain'?'Sign-in isn’t set up for this address yet.':'Sign-in didn’t work. Please try again.')}};
  $('acctout').onclick=async()=>{menu.hidden=true;await sdk.signOut(auth);window.MG_toast('Signed out.')};
  document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==btn)menu.hidden=true});
 }
