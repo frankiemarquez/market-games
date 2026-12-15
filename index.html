@@ -302,6 +302,32 @@ body.focus .play .wrap{padding-top:24px;max-width:900px}body.focus .gtop{justify
 .acctm[hidden]{display:none}.acctu{display:flex;gap:12px;align-items:center}.acctu img{width:40px;height:40px;border-radius:50%;background:var(--card2)}.acctu b{display:block;font-weight:600}.acctu span{font-size:13px;color:var(--mute);word-break:break-all}
 .acctm .note{margin:12px 0}
 @media(max-width:480px){.top:has(#acct:not([hidden])) #thb{display:none}.acct span{display:none}.acct{padding:0;width:44px;justify-content:center}}
+
+/* richer hover on game cards */
+.gc{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s ease,border-color .3s}
+.gc:hover,.gc:focus-visible{transform:translateY(-5px);border-color:color-mix(in srgb,var(--cat,var(--acc)) 50%,var(--line));box-shadow:0 24px 46px -28px color-mix(in srgb,var(--cat,var(--acc)) 70%,transparent),0 8px 18px -14px rgba(0,0,0,.25)}
+.gc .art{position:relative;overflow:hidden;transition:background .4s ease}
+.gc[data-cat]:hover .art,.gc[data-cat]:focus-visible .art{background:color-mix(in srgb,var(--cat) 18%,var(--card2))}
+.gc .art svg{transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.gc:hover .art svg,.gc:focus-visible .art svg{transform:scale(1.12) rotate(-4deg)}
+.gc .art::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);transform:translateX(-110%);pointer-events:none}
+.gc:hover .art::after,.gc:focus-visible .art::after{transform:translateX(110%);transition:transform .9s ease}
+.gc h2{transition:color .3s}.gc[data-cat]:hover h2{color:var(--cat)}
+.gc .dots i{transition:transform .3s}.gc:hover .dots i.on{transform:scale(1.3)}
+.gc:hover .dots i.on:nth-child(2){transition-delay:.05s}.gc:hover .dots i.on:nth-child(3){transition-delay:.1s}
+.gc:active{transform:translateY(-2px) scale(.99);transition-duration:.1s}
+.quick a,.tchips a,.lit,.hcard{transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .3s,background .25s}
+.quick a:hover,.lit:hover{transform:translateY(-3px);box-shadow:0 14px 26px -20px rgba(0,0,0,.35)}
+.quick a .mi{transition:transform .35s cubic-bezier(.2,.8,.2,1)}.quick a:hover .mi{transform:rotate(-8deg) scale(1.08)}
+.tchips a:hover{transform:translateY(-2px)}
+.feat a{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s}.feat a:hover{transform:translateY(-4px)}
+.feat a svg{transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .4s}.feat a:hover svg{transform:rotate(-8deg) scale(1.08);opacity:.24}
+/* theme change animation */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
+html.theme-fade,html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:background-color .5s ease,color .5s ease,border-color .5s ease,fill .5s ease,stroke .5s ease,box-shadow .5s ease!important}
+#thb svg{transition:transform .5s cubic-bezier(.2,.8,.2,1)}#thb.spin svg{animation:thspin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes thspin{from{transform:rotate(-120deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -833,7 +859,7 @@ function events(G,C){
 function hilo(G,C){
  const START=1000,rb=C.deck==='rb',push=C.ties==='push',tgt=C.goal==='target';
  let dk=C.deck==='13'?shuffle([...Array(13)].map((_,i)=>({v:i+1,s:1}))):deck();
- const N=C.deck==='13'?12:Math.min(C.bets,51),SN=rb?['Red','Black']:['Higher','Lower'];
+ const N=C.deck==='13'?12:C.deck==='full'?51:Math.min(C.bets,51),SN=rb?['Red','Black']:['Higher','Lower'];
  let cur=dk.pop(),seen=[cur],cap=START,kcap=START,n=0,pct=0,rows=[],over=false,t0=Date.now(),last='';
  const isRed=c=>c.s===1||c.s===2,nm=s=>s==='a'?SN[0]:SN[1];
  function probs(){let a=0,b=0,e=0;dk.forEach(c=>{if(rb)isRed(c)?a++:b++;else c.v>cur.v?a++:c.v<cur.v?b++:e++});return{a,b,e,t:dk.length}}
@@ -1644,9 +1670,9 @@ const GAMES=[
   P:{easy:{events:2,rounds:6,inf:25,width:30},medium:{events:3,rounds:6,inf:35,width:20},hard:{events:4,rounds:8,inf:50,width:12}}},
  {id:'higher-lower',norm:v=>cl100(v),hk:'hl2',n:'Higher or Lower',fmt:'int',fn:hilo,range:[0,100],bands:[[75,'Strong'],[55,'Solid'],[30,'Weak']],d:'A bet-sizing game. Call each card and choose your stake; you are scored 0 to 100 on how close you sit to Kelly.',how:'A bet-sizing game. Call each card higher or lower and choose how much to stake. Your score, from 0 to 100, is how close each stake comes to the best (Kelly) stake for that moment.',
   F:[{k:'goal',l:'Goal',t:'s',pref:1,o:[['grow','Grow'],['target','Target']],notes:{grow:'Finish with as much as you can.',target:'Reach the target multiple by the last card.'}},
-   {k:'deck',l:'Deck',t:'s',pref:1,o:[['13','13 cards'],['full','Full deck'],['rb','Red or black']],notes:{'13':'The interview deck: one suit, 12 bets.',full:'52 cards. Ranks repeat, so ties happen.',rb:'Call the colour of each card.'}},
+   {k:'deck',l:'Deck',t:'s',pref:1,o:[['13','13 cards'],['full','Full deck'],['rb','Red or black']],notes:{'13':'The interview deck: one suit, 12 bets.',full:'All 52 cards, 51 bets. Ranks repeat, so ties happen.',rb:'Call the colour of each card.'}},
    {k:'time',l:'Time per bet',t:'n',min:0,max:120,u:'s',zero:'No clock'},{k:'board',l:'What the board shows',t:'s',o:[['left','Cards left'],['probs','Probabilities'],['none','Only the count']]},
-   {k:'bets',l:'Bets (full deck, red or black)',t:'n',min:5,max:51},{k:'ties',l:'Ties (full deck)',t:'s',o:[['push','Push'],['lose','Lose']]},{k:'target',l:'Target multiple',t:'n',min:1.1,max:100,step:.1,u:'×'}],
+   {k:'bets',l:'Bets (red or black)',t:'n',min:5,max:51},{k:'ties',l:'Ties (full deck)',t:'s',o:[['push','Push'],['lose','Lose']]},{k:'target',l:'Target multiple',t:'n',min:1.1,max:100,step:.1,u:'×'}],
   P:{easy:{time:0,board:'left',bets:12,ties:'push',target:2},medium:{goal:'grow',deck:'13',time:20,board:'left',bets:20,ties:'push',target:3},hard:{time:10,board:'none',bets:25,ties:'lose',target:5}}},
  {id:'betting',norm:v=>cl100(50+v*5/3),n:'Betting Board Game',fmt:'money',fn:betting,d:'A board of odds on dice, cards and coins. Price every line and stake the ones that pay too much.',how:'Boards of lines on dice, cards and coins. Price every line, then put $100 to work where the odds are generous.',
   F:[{k:'boards',l:'Boards',t:'n',min:1,max:10},{k:'lines',l:'Lines per board',t:'n',min:3,max:12},{k:'spread',l:'Mispricing range',t:'n',min:2,max:40,u:'%'},B('arb','Arbitrage pair')],
@@ -1966,10 +1992,16 @@ $('#mnb').onclick=()=>openMenu(true);$('#mnx').onclick=()=>openMenu(false);
 $('#drawer').onclick=e=>{if(e.target.id==='drawer')return openMenu(false);if(e.target.closest('a'))return openMenu(false);
  const bk=e.target.closest('[data-bk]');if(bk){store.set('back',bk.dataset.bk);applyBack();drawMenu();if(!cur){$('#hv').innerHTML='';renderHub()}else if(!$('#pgw').hidden){}else rerender();return}
  const ac=e.target.closest('[data-ac]');if(ac){store.set('accent',ac.dataset.ac);applyAccent();return drawMenu()}
- const t=e.target.closest('[data-th]');if(t){store.set('theme',t.dataset.th);applyTheme();return drawMenu()}
+ const t=e.target.closest('[data-th]');if(t){return themeSwitch(t.dataset.th,t)}
  const v=e.target.closest('[data-vo]');if(v){store.set('voice',v.dataset.vo==='1');drawMenu();if(v.dataset.vo==='1')speak('Voice interviewer is on.')}};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(VT)try{VT.stop()}catch(_){}if(!$('#drawer').hidden){e.preventDefault();openMenu(false)}});
-$('#thb').onclick=()=>{const r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);store.set('theme',dark?'light':'dark');applyTheme();drawMenu()};
+function themeSwitch(t,from){const go=()=>{store.set('theme',t);applyTheme();drawMenu()},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,r=document.documentElement;
+ const b=$('#thb');if(b){b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin')}
+ if(reduce)return go();
+ if(document.startViewTransition){const rc=(from||b||document.body).getBoundingClientRect(),x=rc.left+rc.width/2,y=rc.top+rc.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  try{const vt=document.startViewTransition(go);vt.ready.then(()=>r.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:650,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});return}catch(e){}}
+ r.classList.add('theme-fade');go();setTimeout(()=>r.classList.remove('theme-fade'),560)}
+$('#thb').onclick=e=>{const r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);themeSwitch(dark?'light':'dark',e.currentTarget)};
 applyTheme();
 
 /* ---------------- dice faces, order ladder, story, radar ---------------- */
