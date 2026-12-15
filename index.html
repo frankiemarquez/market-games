@@ -16,6 +16,7 @@
    LAYOUT: large light title, two-column card list stacking to one; game screens as calm panels with a stats row. */
 :root{color-scheme:light dark;--bg:light-dark(#fafaf9,#0b0b0c);--card:light-dark(#ffffff,#141416);--card2:light-dark(#f3f3f1,#1c1c1f);--ink:light-dark(#0f0f10,#f4f4f5);--mute:light-dark(#6b6b70,#9b9ba3);--line:light-dark(#e7e7e4,#27272c);--acc:light-dark(#4f46e5,#8f8aff);--up:light-dark(#12805c,#4ade9b);--dn:light-dark(#d4334a,#ff7a8e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mg-theme=light]{color-scheme:light!important}:root[data-mg-theme=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:Geist,system-ui,sans-serif;font-weight:500;letter-spacing:-.03em;line-height:1.08;margin:0;text-wrap:balance}
@@ -1974,9 +1975,13 @@ function renderDoc(){const id=cur.id;let h='';
   $('#wmsg').textContent='Deleted.';w.disabled=true;applyTheme()}}}
 
 /* ---------------- menu, theme ---------------- */
-const VIEWER_THEME=document.documentElement.getAttribute('data-theme');
-function applyTheme(){const t=store.get('theme'),r=document.documentElement;if(t==='light'||t==='dark')r.setAttribute('data-theme',t);else if(VIEWER_THEME)r.setAttribute('data-theme',VIEWER_THEME);else r.removeAttribute('data-theme');
- const dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);const b=$('#thb');if(b){b.innerHTML=dark?SUN:MOON;b.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode')}}
+/* The claude.ai viewer owns data-theme on the root and keeps it in step with the app's theme, so the site's own choice lives in data-mg-theme, which wins in CSS. */
+const isDark=()=>{const r=document.documentElement,c=r.getAttribute('data-mg-theme');if(c)return c==='dark';const h=r.getAttribute('data-theme');return h?h==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function applyTheme(){const t=store.get('theme'),r=document.documentElement;
+ if(t==='light'||t==='dark'){r.setAttribute('data-mg-theme',t);r.style.setProperty('color-scheme',t,'important')}else{r.removeAttribute('data-mg-theme');r.style.removeProperty('color-scheme')}
+ const dark=isDark(),b=$('#thb');if(b){b.innerHTML=dark?SUN:MOON;b.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode')}}
+const themeObs=new MutationObserver(()=>applyTheme());themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme());
 const SUN='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
 const MOON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
 const GROUPS=[['Markets and trading',['trading','etf','cards','dice','events','betting','mm']],['Maths and speed',['zetamac','seq','mock']],['Probability and decisions',['prob','fermi','ev','higher-lower','options','poker','holdem','firmq']]];
@@ -2001,7 +2006,7 @@ function themeSwitch(t,from){const go=()=>{store.set('theme',t);applyTheme();dra
  if(document.startViewTransition){const rc=(from||b||document.body).getBoundingClientRect(),x=rc.left+rc.width/2,y=rc.top+rc.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   try{const vt=document.startViewTransition(go);vt.ready.then(()=>r.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:650,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});return}catch(e){}}
  r.classList.add('theme-fade');go();setTimeout(()=>r.classList.remove('theme-fade'),560)}
-$('#thb').onclick=e=>{const r=document.documentElement,dark=r.getAttribute('data-theme')==='dark'||(!r.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches);themeSwitch(dark?'light':'dark',e.currentTarget)};
+$('#thb').onclick=e=>themeSwitch(isDark()?'light':'dark',e.currentTarget);
 applyTheme();
 
 /* ---------------- dice faces, order ladder, story, radar ---------------- */
