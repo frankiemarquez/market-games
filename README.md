@@ -1,6 +1,6 @@
 # Market Games
 
-A free practice site for quantitative trading interviews, made by F.M.
+A free practice site for quantitative trading interviews, made by [Francisco Marquez](https://frankiemarquez.com) (F.M).
 
 **18 games and drills**, including:
 
